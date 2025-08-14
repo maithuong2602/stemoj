@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô Phỏng Giải Mã Mật Thư</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes highlight {
+            0% { background-color: #fef3c7; }
+            50% { background-color: #fbbf24; }
+            100% { background-color: #fef3c7; }
+        }
+        .highlight {
+            animation: highlight 1s ease-in-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-6">
+    <div class="max-w-6xl mx-auto">
+        <h1 class="text-4xl font-bold text-center text-indigo-800 mb-8">🔐 Mô Phỏng Giải Mã Mật Thư</h1>
+        
+        <!-- Phần giải thích quy tắc -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">📋 Quy Tắc Mã Hóa</h2>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                    <h3 class="font-semibold text-green-800 mb-2">Bước 1: Chèn ký tự rác</h3>
+                    <p class="text-green-700">Sau ký tự thứ K, chèn thêm K ký tự bất kỳ</p>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                    <h3 class="font-semibold text-blue-800 mb-2">Bước 2: Đảo ngược</h3>
+                    <p class="text-blue-700">Đảo ngược toàn bộ chuỗi vừa tạo</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phần nhập liệu -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">🎯 Thử Nghiệm</h2>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Văn bản gốc (để mã hóa):</label>
+                    <input type="text" id="originalText" value="TinHoc" 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <button onclick="encode()" 
+                            class="mt-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors">
+                        🔒 Mã Hóa
+                    </button>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Mật thư (để giải mã):</label>
+                    <input type="text" id="cipherText" value="d8fdhjc9oihkoj4khHk34nmoiIT"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <button onclick="decode()" 
+                            class="mt-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                        🔓 Giải Mã
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phần hiển thị quá trình mã hóa -->
+        <div id="encodeProcess" class="bg-white rounded-xl shadow-lg p-6 mb-8 hidden">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">🔒 Quá Trình Mã Hóa</h2>
+            <div id="encodeSteps"></div>
+        </div>
+
+        <!-- Phần hiển thị quá trình giải mã -->
+        <div id="decodeProcess" class="bg-white rounded-xl shadow-lg p-6 mb-8 hidden">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">🔓 Quá Trình Giải Mã</h2>
+            <div id="decodeSteps"></div>
+        </div>
+
+        <!-- Phần kết quả -->
+        <div id="result" class="bg-white rounded-xl shadow-lg p-6 hidden">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">✅ Kết Quả</h2>
+            <div id="resultContent"></div>
+        </div>
+    </div>
+
+    <script>
+        function encode() {
+            const originalText = document.getElementById('originalText').value;
+            if (!originalText) return;
+
+            const encodeProcess = document.getElementById('encodeProcess');
+            const encodeSteps = document.getElementById('encodeSteps');
+            
+            encodeProcess.classList.remove('hidden');
+            encodeSteps.innerHTML = '';
+
+            // Bước 1: Hiển thị văn bản gốc
+            let step1 = `
+                <div class="mb-6 slide-in">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Bước 1: Văn bản gốc</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <div class="font-mono text-lg">${highlightChars(originalText, 'original')}</div>
+                    </div>
+                </div>
+            `;
+
+            // Bước 2: Chèn ký tự rác
+            let withGarbage = '';
+            let step2Content = '<div class="space-y-2">';
+            
+            for (let i = 0; i < originalText.length; i++) {
+                withGarbage += originalText[i];
+                const garbageCount = i + 1;
+                let garbage = '';
+                
+                // Tạo ký tự rác ngẫu nhiên
+                for (let j = 0; j < garbageCount; j++) {
+                    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+                    garbage += chars[Math.floor(Math.random() * chars.length)];
+                }
+                
+                withGarbage += garbage;
+                
+                step2Content += `
+                    <div class="text-sm">
+                        <span class="text-gray-600">Sau ký tự thứ ${i + 1} (${originalText[i]}): chèn ${garbageCount} ký tự → </span>
+                        <span class="font-mono bg-green-100 px-1 rounded">${originalText[i]}</span>
+                        <span class="font-mono bg-red-100 px-1 rounded">${garbage}</span>
+                    </div>
+                `;
+            }
+            step2Content += '</div>';
+
+            let step2 = `
+                <div class="mb-6 slide-in">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Bước 2: Chèn ký tự rác</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        ${step2Content}
+                        <div class="mt-4 pt-4 border-t">
+                            <strong>Kết quả sau khi chèn:</strong>
+                            <div class="font-mono text-lg mt-2">${highlightChars(withGarbage, 'garbage')}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Bước 3: Đảo ngược
+            const reversed = withGarbage.split('').reverse().join('');
+            let step3 = `
+                <div class="mb-6 slide-in">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Bước 3: Đảo ngược chuỗi</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <div class="mb-2"><strong>Trước khi đảo:</strong></div>
+                        <div class="font-mono text-lg mb-4">${withGarbage}</div>
+                        <div class="mb-2"><strong>Sau khi đảo:</strong></div>
+                        <div class="font-mono text-lg bg-blue-100 p-2 rounded">${reversed}</div>
+                    </div>
+                </div>
+            `;
+
+            encodeSteps.innerHTML = step1 + step2 + step3;
+
+            // Cập nhật input mật thư
+            document.getElementById('cipherText').value = reversed;
+        }
+
+        function decode() {
+            const cipherText = document.getElementById('cipherText').value;
+            if (!cipherText) return;
+
+            const decodeProcess = document.getElementById('decodeProcess');
+            const decodeSteps = document.getElementById('decodeSteps');
+            const result = document.getElementById('result');
+            const resultContent = document.getElementById('resultContent');
+            
+            decodeProcess.classList.remove('hidden');
+            result.classList.remove('hidden');
+            decodeSteps.innerHTML = '';
+
+            // Bước 1: Đảo ngược mật thư
+            const reversed = cipherText.split('').reverse().join('');
+            let step1 = `
+                <div class="mb-6 slide-in">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Bước 1: Đảo ngược mật thư</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <div class="mb-2"><strong>Mật thư:</strong></div>
+                        <div class="font-mono text-lg mb-4">${cipherText}</div>
+                        <div class="mb-2"><strong>Sau khi đảo ngược:</strong></div>
+                        <div class="font-mono text-lg bg-blue-100 p-2 rounded">${reversed}</div>
+                    </div>
+                </div>
+            `;
+
+            // Bước 2: Loại bỏ ký tự rác
+            let originalText = '';
+            let i = 0;
+            let k = 1;
+            let step2Content = '<div class="space-y-3">';
+            let stepCount = 1;
+
+            while (i < reversed.length) {
+                const originalChar = reversed[i];
+                originalText += originalChar;
+                
+                let garbageChars = '';
+                for (let j = 1; j <= k && (i + j) < reversed.length; j++) {
+                    garbageChars += reversed[i + j];
+                }
+
+                step2Content += `
+                    <div class="border-l-4 border-indigo-300 pl-4">
+                        <div class="text-sm text-gray-600 mb-1">Lần ${stepCount}: Lấy ký tự gốc, bỏ qua ${k} ký tự rác</div>
+                        <div class="font-mono">
+                            <span class="bg-green-200 px-2 py-1 rounded mr-1">${originalChar}</span>
+                            ${garbageChars ? `<span class="bg-red-200 px-2 py-1 rounded line-through">${garbageChars}</span>` : ''}
+                        </div>
+                        <div class="text-xs text-gray-500 mt-1">Vị trí: ${i} → ${i + 1 + k}</div>
+                    </div>
+                `;
+
+                i = i + 1 + k;
+                k++;
+                stepCount++;
+            }
+
+            step2Content += '</div>';
+
+            let step2 = `
+                <div class="mb-6 slide-in">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Bước 2: Loại bỏ ký tự rác</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <div class="mb-4">
+                            <strong>Chuỗi sau đảo ngược:</strong>
+                            <div class="font-mono text-lg">${highlightChars(reversed, 'decode')}</div>
+                        </div>
+                        ${step2Content}
+                        <div class="mt-4 pt-4 border-t">
+                            <strong>Văn bản gốc khôi phục:</strong>
+                            <div class="font-mono text-xl bg-green-100 p-3 rounded font-bold">${originalText}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            decodeSteps.innerHTML = step1 + step2;
+
+            // Hiển thị kết quả
+            resultContent.innerHTML = `
+                <div class="text-center">
+                    <div class="text-lg text-gray-600 mb-2">Văn bản gốc được khôi phục:</div>
+                    <div class="text-3xl font-bold text-green-600 bg-green-50 p-4 rounded-lg inline-block">
+                        ${originalText}
+                    </div>
+                </div>
+            `;
+        }
+
+        function highlightChars(text, type) {
+            return text.split('').map((char, index) => {
+                let colorClass = '';
+                if (type === 'original') {
+                    colorClass = 'bg-blue-200';
+                } else if (type === 'garbage') {
+                    // Tô màu xen kẽ để phân biệt ký tự gốc và rác
+                    colorClass = index % 2 === 0 ? 'bg-green-200' : 'bg-red-200';
+                } else if (type === 'decode') {
+                    colorClass = 'bg-gray-200';
+                }
+                return `<span class="${colorClass} px-1 mx-0.5 rounded">${char}</span>`;
+            }).join('');
+        }
+
+        // Tự động chạy ví dụ khi tải trang
+        window.onload = function() {
+            setTimeout(() => {
+                decode();
+            }, 500);
+        };
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96ef3175472dc7b9',t:'MTc1NTE2MTMwNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
